@@ -1,0 +1,1 @@
+# Diretório de banco SQLite local (com fallback automático para %LOCALAPPDATA%\EscalaBlocos\dados se protegido pelo Windows)

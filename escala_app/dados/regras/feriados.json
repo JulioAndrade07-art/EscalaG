@@ -1,0 +1,46 @@
+{
+  "versao_conjunto": "2026.12.1",
+  "ultima_atualizacao": "2026-12-11",
+  "feriados": [
+    {"data": "2026-01-01", "nome": "Confraternização Universal", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-04-03", "nome": "Sexta-feira Santa", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-04-21", "nome": "Tiradentes", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-05-01", "nome": "Dia do Trabalho", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-09-07", "nome": "Independência do Brasil", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-10-12", "nome": "Nossa Senhora Aparecida", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-11-02", "nome": "Finados", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-11-15", "nome": "Proclamação da República", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-11-20", "nome": "Dia da Consciência Negra", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2026-12-25", "nome": "Natal", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-01-01", "nome": "Confraternização Universal", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-03-26", "nome": "Sexta-feira Santa", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-04-21", "nome": "Tiradentes", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-05-01", "nome": "Dia do Trabalho", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-09-07", "nome": "Independência do Brasil", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-10-12", "nome": "Nossa Senhora Aparecida", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-11-02", "nome": "Finados", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-11-15", "nome": "Proclamação da República", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-11-20", "nome": "Dia da Consciência Negra", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"},
+    {"data": "2027-12-25", "nome": "Natal", "ambito": "nacional", "regra": "pagamento_dobro_ou_folga"}
+  ],
+  "regras": [
+    {
+      "id": "FERIADO_COMPENSACAO",
+      "nome": "Trabalho em feriado — pagamento em dobro ou folga compensatória",
+      "descricao": "Trabalho em feriado exige folga compensatória ou pagamento em dobro, conforme Lei 605/1949 e CCT.",
+      "valor": "pagamento_dobro_ou_folga",
+      "unidade": "regra",
+      "categoria_aplicavel": "todas",
+      "regime_aplicavel": "geral",
+      "vigencia_inicio": "2020-01-01",
+      "vigencia_fim": null,
+      "fonte": "Lei 605/1949",
+      "referencia_normativa": "Lei 605/1949 art. 9º; conferir convenção coletiva",
+      "classificacao": "regra_legal_geral",
+      "prioridade": 2,
+      "status": "ativa",
+      "observacoes": "Recomenda-se fila rotativa de feriados entre as profissionais para distribuição justa.",
+      "ultima_atualizacao": "2026-12-11"
+    }
+  ]
+}

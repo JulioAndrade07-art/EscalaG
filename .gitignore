@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Pytest / caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Banco local, backups e artefatos gerados
+escala_app/dados/banco/*.db
+escala_app/dados/banco/*.db-*
+escala_app/dados/backups/*.db
+escala_app/dados/modelos/*.json
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db

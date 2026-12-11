@@ -1,0 +1,60 @@
+{
+  "versao_conjunto": "2026.12.1",
+  "ultima_atualizacao": "2026-12-11",
+  "regras": [
+    {
+      "id": "CCT_ENFERMAGEM_STATUS",
+      "nome": "Convenção Coletiva — Técnicas de Enfermagem (local)",
+      "descricao": "Instrumento coletivo aplicável à categoria na localidade da clínica.",
+      "valor": false,
+      "unidade": "booleano",
+      "categoria_aplicavel": "Tecnica de Enfermagem",
+      "regime_aplicavel": "geral",
+      "vigencia_inicio": "2026-12-16",
+      "vigencia_fim": null,
+      "fonte": "Sindicato da categoria (a cadastrar)",
+      "referencia_normativa": "A preencher após validação jurídica/sindical",
+      "classificacao": "regra_instrumento_coletivo",
+      "prioridade": 2,
+      "status": "pendente_validacao",
+      "observacoes": "Cláusulas coletivas incompatíveis com a EC 141/2026 perdem efeito em 16/12/2026 (EC 141, art. 3º).",
+      "ultima_atualizacao": "2026-12-11"
+    },
+    {
+      "id": "CCT_COMPENSACAO_FOLGAS",
+      "nome": "Compensação mensal de folgas por CCT/ACT",
+      "descricao": "Permite média de 2 repousos no mês com ao menos 1 repouso por semana quando previsto em CCT/ACT válida.",
+      "valor": false,
+      "unidade": "booleano",
+      "categoria_aplicavel": "todas",
+      "regime_aplicavel": "geral",
+      "vigencia_inicio": "2026-12-16",
+      "vigencia_fim": null,
+      "fonte": "EC 141/2026",
+      "referencia_normativa": "EC 141/2026 art. 7º, § 2º",
+      "classificacao": "regra_instrumento_coletivo",
+      "prioridade": 2,
+      "status": "pendente_validacao",
+      "observacoes": "Desabilitada por padrão até o cadastro do instrumento coletivo vigente.",
+      "ultima_atualizacao": "2026-12-11"
+    },
+    {
+      "id": "CCT_12X36_AUTORIZADA",
+      "nome": "Autorização coletiva expressa para regime 12x36",
+      "descricao": "Indica se existe convenção ou acordo coletivo vigente autorizando expressamente o regime 12x36 para a categoria.",
+      "valor": false,
+      "unidade": "booleano",
+      "categoria_aplicavel": "Tecnica de Enfermagem",
+      "regime_aplicavel": "12x36",
+      "vigencia_inicio": "2026-12-16",
+      "vigencia_fim": null,
+      "fonte": "CCT / ACT da categoria (a cadastrar)",
+      "referencia_normativa": "A preencher após registro sindical",
+      "classificacao": "regra_instrumento_coletivo",
+      "prioridade": 1,
+      "status": "pendente_validacao",
+      "observacoes": "Enquanto falso, qualquer escala em 12x36 recebe sinalização AMARELA (pendente de validação documental).",
+      "ultima_atualizacao": "2026-12-11"
+    }
+  ]
+}
