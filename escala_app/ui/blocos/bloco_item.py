@@ -1,21 +1,19 @@
-"""Peça visual de bloco (turno/folga/intervalo) com encaixe magnético, redimensionamento 15-min e animação de rejeição."""
+"""Peça visual minimalista em tom pastel com encaixe magnético, redimensionamento ±15 min e feedback limpo."""
 
 from __future__ import annotations
 
-from datetime import date
-
 from PySide6.QtCore import QEasingCurve, QPointF, QPropertyAnimation, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QGraphicsObject, QStyleOptionGraphicsItem, QWidget
 
 from escala_app.config import SNAP_MINUTES
 from escala_app.dominio.modelos import Atribuicao, Semaforo, TipoBloco
 from escala_app.dominio.tempo import formatar_duracao, min_relogio_para_hm
-from escala_app.ui.temas.escuro import PALETA, SEMAFORO_VISUAL
+from escala_app.ui.temas.escuro import PALETA, SEMAFORO_VISUAL, cor_pastel_bloco
 
 
 class BlocoItem(QGraphicsObject):
-    """Peça de encaixe na grade da escala, com suporte a drag-drop, resize 15-min e feedback visual."""
+    """Peça de bloco leve e legível: silenciosa quando regular, destacada apenas em alertas/erros."""
 
     EDGE_MARGIN = 9.0
 
@@ -38,7 +36,7 @@ class BlocoItem(QGraphicsObject):
         self.semaforo = semaforo
         self.selecionado = selecionado
         self._hovered = False
-        self._drag_mode: str | None = None  # "move", "resize_left", "resize_right"
+        self._drag_mode: str | None = None
         self._press_scene_pos = QPointF()
         self._orig_pos = QPointF()
         self._orig_inicio_min = atribuicao.hora_inicio_min or 0
@@ -71,142 +69,116 @@ class BlocoItem(QGraphicsObject):
                     f"Intervalo: {min_relogio_para_hm(iv_ini)}–{min_relogio_para_hm(iv_fim)} "
                     f"({iv.duracao_min} min, {'gozado' if iv.gozado else 'indenizado'})"
                 )
-            linhas.append("<i>Arraste para mover ou puxe as bordas laterais para ajustar ±15 min.</i>")
+            linhas.append("<i>Arraste para mover ou puxe as bordas para ajustar ±15 min.</i>")
         if a.bloqueada:
-            linhas.append("🔒 Célula bloqueada")
-        linhas.append(f"<span style='color:{cor_sem};'>{simbolo} {desc_sem}</span>")
+            linhas.append("Célula bloqueada")
+        linhas.append(f"Situação: {simbolo} {desc_sem}")
         return "<br>".join(linhas)
 
     def boundingRect(self) -> QRectF:
         return self._rect.adjusted(-3, -3, 3, 3)
 
     def animar_rejeicao(self) -> None:
-        """Executa animação curta de tremor horizontal ao rejeitar uma peça."""
         if self._shake_anim is not None:
             self._shake_anim.stop()
         base = self.pos()
         anim = QPropertyAnimation(self, b"pos")
-        anim.setDuration(280)
+        anim.setDuration(260)
         anim.setEasingCurve(QEasingCurve.Type.OutQuad)
         anim.setKeyValueAt(0.0, base)
-        anim.setKeyValueAt(0.2, QPointF(base.x() - 7, base.y()))
-        anim.setKeyValueAt(0.4, QPointF(base.x() + 7, base.y()))
-        anim.setKeyValueAt(0.6, QPointF(base.x() - 5, base.y()))
-        anim.setKeyValueAt(0.8, QPointF(base.x() + 4, base.y()))
+        anim.setKeyValueAt(0.2, QPointF(base.x() - 6, base.y()))
+        anim.setKeyValueAt(0.4, QPointF(base.x() + 6, base.y()))
+        anim.setKeyValueAt(0.6, QPointF(base.x() - 4, base.y()))
+        anim.setKeyValueAt(0.8, QPointF(base.x() + 3, base.y()))
         anim.setKeyValueAt(1.0, base)
         anim.start()
         self._shake_anim = anim
 
-    def _cor_base(self) -> QColor:
-        c = QColor(self.atribuicao.cor_hex)
-        if not c.isValid():
-            return QColor("#2D7FF9") if self.atribuicao.tipo_bloco == TipoBloco.TURNO else QColor("#3D4250")
-        return c
-
-    def _icone_tipo(self) -> str:
-        t = self.atribuicao.tipo_bloco
-        if t == TipoBloco.TURNO:
-            h = (self.atribuicao.hora_inicio_min or 0) // 60
-            return "☀" if h < 11 else "◐"
-        if t == TipoBloco.FOLGA:
-            return "◇"
-        if t == TipoBloco.FOLGA_COMPENSATORIA:
-            return "◈"
-        if t == TipoBloco.FERIADO:
-            return "★"
-        if t == TipoBloco.FERIAS:
-            return "✈"
-        if t == TipoBloco.AFASTAMENTO:
-            return "✚"
-        return "•"
-
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = self._rect.adjusted(2.5, 2.5, -2.5, -2.5)
-        base = self._cor_base()
-        sem_hex, _, sem_glyph, _ = SEMAFORO_VISUAL[self.semaforo]
-        sem_cor = QColor(sem_hex)
+        r = self._rect.adjusted(4.0, 4.0, -4.0, -4.0)
+        eh_turno = self.atribuicao.tipo_bloco == TipoBloco.TURNO
+        bg, borda, fg = cor_pastel_bloco(self.atribuicao.cor_hex, eh_turno=eh_turno)
 
-        # Caminho com leve encaixe de peça (recorte sutil moderno na lateral esquerda)
+        # Sobrescreve fundo/borda suavemente se houver irregularidade (vermelho) ou pendência (amarelo)
+        if self.semaforo == Semaforo.VERMELHO:
+            bg = QColor("#FEE2E2")
+            borda = QColor("#EF4444")
+            fg = QColor("#991B1B")
+        elif self.semaforo == Semaforo.AMARELO:
+            borda = QColor("#F59E0B")
+
         path = QPainterPath()
-        path.addRoundedRect(r, 7, 7)
+        path.addRoundedRect(r, 8, 8)
+        painter.fillPath(path, QBrush(bg))
 
-        # Fundo com gradiente sutil
-        grad = QLinearGradient(r.topLeft(), r.bottomLeft())
-        if self.atribuicao.tipo_bloco == TipoBloco.TURNO:
-            grad.setColorAt(0.0, base.lighter(112))
-            grad.setColorAt(1.0, base.darker(118))
-        else:
-            grad.setColorAt(0.0, base.lighter(106))
-            grad.setColorAt(1.0, base.darker(125))
-        painter.fillPath(path, QBrush(grad))
-
-        # Barra lateral esquerda indicando o semáforo (acessível + imediato)
-        bar_rect = QRectF(r.left(), r.top() + 3, 4.0, r.height() - 6)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(sem_cor)
-        painter.drawRoundedRect(bar_rect, 2, 2)
-
-        # Borda externa (seleção, hover ou erro)
+        # Borda limpa e sutil
         if self.selecionado:
-            pen = QPen(QColor("#E9D5FF"), 2.2)
+            pen = QPen(QColor(PALETA["accent"]), 2.0)
         elif self.semaforo == Semaforo.VERMELHO:
-            pen = QPen(QColor("#FF5C5C"), 1.8)
+            pen = QPen(borda, 1.6)
         elif self._hovered:
-            pen = QPen(QColor("#C4B5FD"), 1.6)
+            pen = QPen(QColor(PALETA["accent"]), 1.3)
         else:
-            pen = QPen(base.lighter(130), 1.0)
+            pen = QPen(borda, 1.0)
         painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(path)
 
-        # Texto principal (rótulo + ícone para não depender só de cor)
-        painter.setPen(QColor("#FFFFFF"))
-        f_main = QFont("Segoe UI", 8.5, QFont.Weight.Bold)
-        painter.setFont(f_main)
+        # Pequena barra lateral apenas para turnos ou alertas (sem poluir folgas normais)
+        if self.semaforo in (Semaforo.VERMELHO, Semaforo.AMARELO):
+            cor_bar = QColor("#EF4444") if self.semaforo == Semaforo.VERMELHO else QColor("#F59E0B")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(cor_bar)
+            painter.drawRoundedRect(QRectF(r.left() + 2, r.top() + 5, 3.0, r.height() - 10), 1.5, 1.5)
+        elif eh_turno:
+            c_orig = QColor(self.atribuicao.cor_hex)
+            if not c_orig.isValid():
+                c_orig = QColor("#3B82F6")
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(c_orig)
+            painter.drawRoundedRect(QRectF(r.left() + 2, r.top() + 6, 3.0, r.height() - 12), 1.5, 1.5)
+
+        # Texto principal limpo
         rotulo = self.atribuicao.rotulo or self.atribuicao.tipo_bloco.value.upper()
-        texto_top = f"{self._icone_tipo()} {rotulo}"
         if self.atribuicao.bloqueada:
-            texto_top = f"🔒 {rotulo}"
+            rotulo = f"🔒 {rotulo}"
 
-        top_rect = QRectF(r.left() + 7, r.top() + 3, r.width() - 22, 16)
-        painter.drawText(top_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, texto_top)
+        painter.setPen(fg)
+        if eh_turno:
+            painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+            top_rect = QRectF(r.left() + 9, r.top() + 4, r.width() - 22, 16)
+            painter.drawText(top_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, rotulo)
 
-        # Badge do semáforo no canto superior direito
-        badge_r = QRectF(r.right() - 16, r.top() + 3, 13, 13)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(sem_cor)
-        painter.drawEllipse(badge_r)
-        painter.setPen(QColor("#0B0D14"))
-        painter.setFont(QFont("Segoe UI", 7.5, QFont.Weight.Bold))
-        painter.drawText(badge_r, Qt.AlignmentFlag.AlignCenter, sem_glyph)
-
-        # Sub-peça visual do intervalo intrajornada (amarelo destaque) em turnos
-        if self.atribuicao.tipo_bloco == TipoBloco.TURNO and self.atribuicao.hora_inicio_min is not None:
-            if self.atribuicao.intervalos:
+            # Subtítulo discreto do intervalo
+            if self.atribuicao.hora_inicio_min is not None and self.atribuicao.intervalos:
                 iv = self.atribuicao.intervalos[0]
                 iv_ini = (self.atribuicao.hora_inicio_min + iv.inicio_offset_min) % 1440
-                iv_txt = f"iv {min_relogio_para_hm(iv_ini)} ({iv.duracao_min}m)"
-                iv_rect = QRectF(r.left() + 7, r.bottom() - 14, r.width() - 12, 11)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor(250, 204, 21, 55))
-                painter.drawRoundedRect(iv_rect, 3, 3)
-                painter.setPen(QColor("#FEF08A"))
-                painter.setFont(QFont("Segoe UI", 6.8, QFont.Weight.DemiBold))
-                painter.drawText(iv_rect, Qt.AlignmentFlag.AlignCenter, iv_txt)
-            else:
-                efet_txt = formatar_duracao(self.atribuicao.jornada_efetiva_min)
-                sub_rect = QRectF(r.left() + 7, r.bottom() - 14, r.width() - 12, 11)
-                painter.setPen(QColor("#CBD5E1"))
-                painter.setFont(QFont("Segoe UI", 6.8))
-                painter.drawText(sub_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, efet_txt)
+                iv_txt = f"iv {min_relogio_para_hm(iv_ini)}"
+                sub_rect = QRectF(r.left() + 9, r.bottom() - 15, r.width() - 14, 12)
+                painter.setPen(QColor("#64748B"))
+                painter.setFont(QFont("Segoe UI", 7.5))
+                painter.drawText(sub_rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, iv_txt)
+        else:
+            # Folgas e ausências: centralizado, ultra-limpo e discreto
+            painter.setFont(QFont("Segoe UI", 8.5, QFont.Weight.DemiBold))
+            painter.drawText(r, Qt.AlignmentFlag.AlignCenter, rotulo)
 
-        # Alças discretas de redimensionamento ao passar o mouse em turnos
-        if self._hovered and self.atribuicao.tipo_bloco == TipoBloco.TURNO and not self.atribuicao.bloqueada:
+        # Badge de semáforo SOMENTE quando houver alerta (Amarelo/Vermelho) — mantém a tela limpa!
+        if self.semaforo in (Semaforo.VERMELHO, Semaforo.AMARELO):
+            sem_hex, _, sem_glyph, _ = SEMAFORO_VISUAL[self.semaforo]
+            badge_r = QRectF(r.right() - 15, r.top() + 4, 11, 11)
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(255, 255, 255, 140))
-            painter.drawRoundedRect(QRectF(r.left() + 1, r.center().y() - 7, 2.5, 14), 1, 1)
-            painter.drawRoundedRect(QRectF(r.right() - 3.5, r.center().y() - 7, 2.5, 14), 1, 1)
+            painter.setBrush(QColor(sem_hex))
+            painter.drawEllipse(badge_r)
+            painter.setPen(QColor("#FFFFFF"))
+            painter.setFont(QFont("Segoe UI", 7, QFont.Weight.Bold))
+            painter.drawText(badge_r, Qt.AlignmentFlag.AlignCenter, sem_glyph)
+
+        # Alças discretas de resize no hover
+        if self._hovered and eh_turno and not self.atribuicao.bloqueada:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(PALETA["accent"]))
+            painter.drawRoundedRect(QRectF(r.right() - 3.5, r.center().y() - 6, 2.2, 12), 1, 1)
 
     def _detectar_borda(self, local_pos: QPointF) -> str | None:
         if self.atribuicao.tipo_bloco != TipoBloco.TURNO or self.atribuicao.bloqueada:
@@ -224,10 +196,7 @@ class BlocoItem(QGraphicsObject):
 
     def hoverMoveEvent(self, event) -> None:
         borda = self._detectar_borda(event.pos())
-        if borda:
-            self.setCursor(Qt.CursorShape.SizeHorCursor)
-        else:
-            self.setCursor(Qt.CursorShape.OpenHandCursor)
+        self.setCursor(Qt.CursorShape.SizeHorCursor if borda else Qt.CursorShape.OpenHandCursor)
         super().hoverMoveEvent(event)
 
     def hoverLeaveEvent(self, event) -> None:
@@ -253,7 +222,7 @@ class BlocoItem(QGraphicsObject):
             if self.atribuicao.bloqueada:
                 self.animar_rejeicao()
                 if scene and hasattr(scene, "notificar_feedback"):
-                    scene.notificar_feedback("Célula bloqueada — desbloqueie pelo menu contextual antes de mover.", Semaforo.VERMELHO)
+                    scene.notificar_feedback("Célula bloqueada — desbloqueie pelo menu contextual.", Semaforo.VERMELHO)
                 event.accept()
                 return
 
@@ -282,7 +251,6 @@ class BlocoItem(QGraphicsObject):
             if hasattr(scene, "atualizar_preview_movimento"):
                 scene.atualizar_preview_movimento(self, event.scenePos())
         elif self._drag_mode in ("resize_left", "resize_right"):
-            # Cada 10 px horizontais = 15 minutos
             passos = int(round(delta.x() / 10.0))
             delta_min = passos * SNAP_MINUTES
             if delta_min != self._preview_delta_min:

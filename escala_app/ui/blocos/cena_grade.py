@@ -44,10 +44,10 @@ class CenaGradeEscala(QGraphicsScene):
     feedback_emitido = Signal(str, str, str)              # mensagem, semaforo.value, alternativa
     editar_celula_solicitado = Signal(str, object)        # profissional_id, date
 
-    ROW_H = 44.0
-    COL_W = 104.0
-    HEADER_H = 52.0
-    LEFT_W = 178.0
+    ROW_H = 46.0
+    COL_W = 108.0
+    HEADER_H = 50.0
+    LEFT_W = 166.0
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -195,49 +195,49 @@ class CenaGradeEscala(QGraphicsScene):
             fer = self.regras.eh_feriado(dia) if self.regras else None
 
             if fer is not None:
-                painter.fillRect(col_hdr, QColor("#361B24"))
+                painter.fillRect(col_hdr, QColor("#FEF2F2"))
             elif eh_fds:
-                painter.fillRect(col_hdr, QColor("#1E1B30"))
+                painter.fillRect(col_hdr, QColor("#F5F3FF"))
             else:
                 painter.fillRect(col_hdr, QColor(PALETA["bg_card"]))
 
             # Divisória de semana quando exibindo várias semanas
             if dia.weekday() == 0 and c_idx > 0:
-                painter.setPen(QPen(QColor(PALETA["accent"]), 2.0))
+                painter.setPen(QPen(QColor(PALETA["accent"]), 1.6))
                 painter.drawLine(int(x), 0, int(x), int(self.HEADER_H + n_rows * self.ROW_H))
 
             # Título do dia
             sem_num = ((dia - self.escala.data_inicio).days // 7) + self.escala.semana_inicial
-            dia_lbl = f"{DIAS_SEMANA[dia.weekday()]} • S{sem_num}"
-            painter.setPen(QColor("#FCA5A5") if fer else (QColor("#C4B5FD") if eh_fds else QColor(PALETA["text_primary"])))
-            painter.setFont(QFont("Segoe UI", 8.5, QFont.Weight.Bold))
-            painter.drawText(QRectF(x + 4, 5, self.COL_W - 8, 18), Qt.AlignmentFlag.AlignCenter, dia_lbl)
+            dia_lbl = f"{DIAS_SEMANA[dia.weekday()]}" if self.semana_visivel >= 0 else f"{DIAS_SEMANA[dia.weekday()]} S{sem_num}"
+            painter.setPen(QColor("#B91C1C") if fer else (QColor("#6D5CE7") if eh_fds else QColor(PALETA["text_primary"])))
+            painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+            painter.drawText(QRectF(x + 4, 6, self.COL_W - 8, 18), Qt.AlignmentFlag.AlignCenter, dia_lbl)
 
-            sub_lbl = dia.strftime("%d/%m") + (" ★" if fer else "")
-            painter.setPen(QColor(PALETA["text_secondary"]))
-            painter.setFont(QFont("Segoe UI", 8))
+            sub_lbl = dia.strftime("%d/%m") + (" • Feriado" if fer else "")
+            painter.setPen(QColor("#DC2626") if fer else QColor(PALETA["text_secondary"]))
+            painter.setFont(QFont("Segoe UI", 7.8))
             painter.drawText(QRectF(x + 4, 24, self.COL_W - 8, 18), Qt.AlignmentFlag.AlignCenter, sub_lbl)
 
             painter.setPen(QPen(QColor(PALETA["border"]), 1))
-            painter.drawRect(col_hdr)
+            painter.drawLine(int(x), int(self.HEADER_H), int(x + self.COL_W), int(self.HEADER_H))
 
         # Linhas de profissionais + células da grade
         for r_idx, prof in enumerate(self.profissionais_visiveis):
             y = self.HEADER_H + r_idx * self.ROW_H
-            row_bg = QColor(PALETA["bg_surface"]) if r_idx % 2 == 0 else QColor("#131622")
+            row_bg = QColor("#FFFFFF") if r_idx % 2 == 0 else QColor("#FAFBFD")
             painter.fillRect(QRectF(0, y, self.LEFT_W, self.ROW_H), row_bg)
 
-            # Semáforo do profissional
+            # Ponto discreto de status do profissional
             sem_p = self.validacao.semaforo_profissionais.get(prof.id, Semaforo.CINZA)
             sem_hex, _, _, _ = SEMAFORO_VISUAL[sem_p]
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(sem_hex))
-            painter.drawEllipse(QRectF(8, y + 16, 10, 10))
+            painter.drawEllipse(QRectF(10, y + 19, 8, 8))
 
             # Código e nome
             painter.setPen(QColor(PALETA["text_primary"]))
             painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-            painter.drawText(QRectF(24, y + 5, 90, 17), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, f"{prof.codigo} {prof.nome[:11]}")
+            painter.drawText(QRectF(25, y + 6, 134, 17), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, f"{prof.codigo}  {prof.nome[:12]}")
 
             # Horas na semana visível (ou média)
             j = self.validacao.jornadas.get(prof.id)
@@ -249,27 +249,27 @@ class CenaGradeEscala(QGraphicsScene):
             else:
                 h_txt = "0h00"
             painter.setPen(QColor(PALETA["text_secondary"]))
-            painter.setFont(QFont("Segoe UI", 7.5))
-            painter.drawText(QRectF(24, y + 23, 146, 15), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, f"{prof.regime_jornada} • {h_txt}")
-
-            painter.setPen(QPen(QColor(PALETA["border"]), 1))
-            painter.drawLine(0, int(y + self.ROW_H), int(self.LEFT_W + n_cols * self.COL_W), int(y + self.ROW_H))
+            painter.setFont(QFont("Segoe UI", 7.8))
+            painter.drawText(QRectF(25, y + 24, 134, 15), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, f"{h_txt} • {prof.regime_jornada}")
 
             # Células da linha
             for c_idx, dia in enumerate(self.datas_visiveis):
                 cr = self.celula_rect(r_idx, c_idx)
                 eh_fds = dia.weekday() in (5, 6)
                 if (r_idx, c_idx) in self.celulas_selecionadas:
-                    painter.fillRect(cr, QColor("#29214A"))
+                    painter.fillRect(cr, QColor("#EFEBFD"))
                 elif (r_idx, c_idx) == self._highlight_celula_erro:
-                    painter.fillRect(cr, QColor("#4A161F"))
+                    painter.fillRect(cr, QColor("#FEE2E2"))
                 elif eh_fds:
-                    painter.fillRect(cr, QColor("#151424"))
+                    painter.fillRect(cr, QColor("#FAF9FF"))
                 else:
                     painter.fillRect(cr, row_bg)
 
-                painter.setPen(QPen(QColor(PALETA["border"]), 0.8))
+                painter.setPen(QPen(QColor("#EDF2F7"), 1.0))
                 painter.drawRect(cr)
+
+            painter.setPen(QPen(QColor(PALETA["border"]), 0.9))
+            painter.drawLine(0, int(y + self.ROW_H), int(self.LEFT_W + n_cols * self.COL_W), int(y + self.ROW_H))
 
     # --- Seleção ---
     def selecionar_celula(self, row: int, col: int, multi: bool = False, range_sel: bool = False) -> None:

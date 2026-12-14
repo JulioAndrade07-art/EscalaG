@@ -53,8 +53,8 @@ class TelaConfiguracoes(QWidget):
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(10)
 
-        tit = QLabel("CONFIGURAÇÕES DO SISTEMA (CADASTROS, REGRAS JSON E BACKUPS)")
-        tit.setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF;")
+        tit = QLabel("Configurações")
+        tit.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {PALETA['text_primary']};")
         root.addWidget(tit)
 
         self.tabs = QTabWidget()
@@ -97,7 +97,7 @@ class TelaConfiguracoes(QWidget):
         self.tbl_profs.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tbl_profs.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_profs, 1)
-        self.tabs.addTab(w, "👩‍⚕ Profissionais")
+        self.tabs.addTab(w, "Profissionais")
 
     def _recarregar_profissionais(self) -> None:
         self._profs = self.repo.listar_profissionais()
@@ -173,7 +173,7 @@ class TelaConfiguracoes(QWidget):
         self.tbl_turnos.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tbl_turnos.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_turnos, 1)
-        self.tabs.addTab(w, "🕒 Turnos Configuráveis")
+        self.tabs.addTab(w, "Turnos")
 
     def _recarregar_turnos(self) -> None:
         self._turnos = self.repo.listar_turnos()
@@ -238,7 +238,7 @@ class TelaConfiguracoes(QWidget):
 
         bar = QHBoxLayout()
         self.lbl_versao_reg = QLabel("")
-        self.lbl_versao_reg.setStyleSheet("font-weight: 700; color: #C4B5FD;")
+        self.lbl_versao_reg.setStyleSheet(f"font-weight: 700; color: {PALETA['accent']};")
         bar.addWidget(self.lbl_versao_reg)
         bar.addStretch(1)
 
@@ -259,7 +259,7 @@ class TelaConfiguracoes(QWidget):
         lbl_pasta = QLabel(f"Arquivos JSON editáveis em: {REGRAS_DIR}")
         lbl_pasta.setStyleSheet(f"color: {PALETA['text_muted']}; font-size: 11px;")
         lay.addWidget(lbl_pasta)
-        self.tabs.addTab(w, "⚖ Regras Trabalhistas (JSON)")
+        self.tabs.addTab(w, "Regras trabalhistas (JSON)")
 
     def _recarregar_regras(self) -> None:
         self.lbl_versao_reg.setText(
@@ -356,7 +356,7 @@ class TelaConfiguracoes(QWidget):
         self.tbl_feriados.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tbl_feriados.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_feriados, 1)
-        self.tabs.addTab(w, "📅 Feriados")
+        self.tabs.addTab(w, "Feriados")
 
     def _recarregar_feriados(self) -> None:
         fer_ord = sorted(self.regras.feriados, key=lambda f: f.data)
@@ -421,7 +421,7 @@ class TelaConfiguracoes(QWidget):
         self.tbl_hist.setHorizontalHeaderLabels(["Data/Hora", "Entidade", "Ação", "Detalhes"])
         self.tbl_hist.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_hist, 1)
-        self.tabs.addTab(w, "🗄 Banco e Backups")
+        self.tabs.addTab(w, "Banco e backups")
 
     def _recarregar_historico(self) -> None:
         itens = self.repo.listar_historico(80)

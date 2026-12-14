@@ -86,8 +86,8 @@ class TelaFluxoRelatorios(QWidget):
         root.setSpacing(10)
 
         hdr = QHBoxLayout()
-        tit = QLabel("FLUXO, SIMULAÇÃO, RODÍZIO AUTOMÁTICO E RELATÓRIOS")
-        tit.setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF;")
+        tit = QLabel("Fluxo, Simulação e Relatórios")
+        tit.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {PALETA['text_primary']};")
         hdr.addWidget(tit)
         hdr.addStretch(1)
         self.lbl_escala_ativa = QLabel("")
@@ -135,7 +135,7 @@ class TelaFluxoRelatorios(QWidget):
         self.tbl_fluxo.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_fluxo, 1)
 
-        self.tabs.addTab(w, "⏱ Fluxo do Dia (05h–21h)")
+        self.tabs.addTab(w, "Fluxo do dia")
 
     def _atualizar_fluxo_dia(self) -> None:
         if self.escala is None:
@@ -210,7 +210,7 @@ class TelaFluxoRelatorios(QWidget):
 
         ctrl.addStretch(1)
         self.lbl_sem_rod = QLabel("Semana 1/1")
-        self.lbl_sem_rod.setStyleSheet("font-size: 13px; font-weight: 800; color: #C4B5FD;")
+        self.lbl_sem_rod.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {PALETA['accent']};")
         ctrl.addWidget(self.lbl_sem_rod)
         lay.addLayout(ctrl)
 
@@ -219,7 +219,7 @@ class TelaFluxoRelatorios(QWidget):
         self.tbl_rodizio.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_rodizio, 1)
 
-        self.tabs.addTab(w, "🔄 Fluxo do Rodízio (Animado)")
+        self.tabs.addTab(w, "Rodízio animado")
 
     def _alternar_play_rodizio(self) -> None:
         if self._timer_rodizio.isActive():
@@ -326,7 +326,7 @@ class TelaFluxoRelatorios(QWidget):
         self.tbl_justica.horizontalHeader().setStretchLastSection(True)
         lay.addWidget(self.tbl_justica, 1)
 
-        self.tabs.addTab(w, "⚖ Justiça na Distribuição")
+        self.tabs.addTab(w, "Justiça")
 
     def _atualizar_justica(self) -> None:
         if self.escala is None:
@@ -376,8 +376,8 @@ class TelaFluxoRelatorios(QWidget):
         le.setContentsMargins(12, 12, 12, 12)
         le.setSpacing(8)
 
-        lbl_t = QLabel("TESTAR CENÁRIO 'E SE?'")
-        lbl_t.setStyleSheet("font-size: 13px; font-weight: 800; color: #FFFFFF;")
+        lbl_t = QLabel("Simular cenário")
+        lbl_t.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {PALETA['text_primary']};")
         le.addWidget(lbl_t)
 
         form = QFormLayout()
@@ -466,7 +466,7 @@ class TelaFluxoRelatorios(QWidget):
 
         lay.addLayout(dir_box, 1)
         self._ajustar_campos_simulador()
-        self.tabs.addTab(w, "🧪 Simulador 'E Se?'")
+        self.tabs.addTab(w, "Simulador 'E Se?'")
 
     def _ajustar_campos_simulador(self) -> None:
         tipo = self.cmb_tipo_sim.currentData()
@@ -611,8 +611,8 @@ class TelaFluxoRelatorios(QWidget):
         le.setContentsMargins(12, 12, 12, 12)
         le.setSpacing(8)
 
-        lbl_g = QLabel("GERAÇÃO AUTOMÁTICA DE RODÍZIO")
-        lbl_g.setStyleSheet("font-size: 13px; font-weight: 800; color: #FFFFFF;")
+        lbl_g = QLabel("Gerar rodízio automático")
+        lbl_g.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {PALETA['text_primary']};")
         le.addWidget(lbl_g)
 
         form = QFormLayout()
@@ -681,7 +681,7 @@ class TelaFluxoRelatorios(QWidget):
         )
         lay.addWidget(self.txt_gen_diag, 1)
 
-        self.tabs.addTab(w, "🤖 Gerador Automático")
+        self.tabs.addTab(w, "Gerador automático")
 
     def _executar_gerador(self) -> None:
         turnos_sel = []
@@ -795,7 +795,7 @@ class TelaFluxoRelatorios(QWidget):
         lay.addWidget(card_exp)
         lay.addStretch(1)
 
-        self.tabs.addTab(w, "📤 Exportação e Versões")
+        self.tabs.addTab(w, "Exportar e versões")
 
     def _exportar_pdf(self) -> None:
         if self.escala is None:

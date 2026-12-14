@@ -31,7 +31,7 @@ from escala_app.dominio.pontuacao import PontuacaoEscala, calcular_pontuacao_esc
 from escala_app.dominio.regras import ConjuntoRegras
 from escala_app.dominio.tempo import formatar_duracao
 from escala_app.dominio.validacao import ResultadoValidacao, validar_escala
-from escala_app.ui.temas.escuro import PALETA, SEMAFORO_VISUAL
+from escala_app.ui.temas.escuro import PALETA, SEMAFORO_VISUAL, cor_pastel_bloco
 
 
 class MiniGradeWidget(QWidget):
@@ -48,7 +48,7 @@ class MiniGradeWidget(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w = self.width()
         h = self.height()
-        p.fillRect(0, 0, w, h, QColor(PALETA["bg_input"]))
+        p.fillRect(0, 0, w, h, QColor("#F8FAFC"))
 
         profs = self.escala.profissionais[:20]
         if not profs:
@@ -63,11 +63,11 @@ class MiniGradeWidget(QWidget):
                 dia = self.escala.data_inicio + timedelta(days=c)
                 at = mapa.get((prof.id, dia))
                 if at is None:
-                    cor = QColor("#1E2230")
+                    cor = QColor("#E2E8F0")
                 elif at.tipo_bloco == TipoBloco.TURNO:
-                    cor = QColor(at.cor_hex)
+                    _, cor, _ = cor_pastel_bloco(at.cor_hex, eh_turno=True)
                 else:
-                    cor = QColor("#2D3240")
+                    cor = QColor("#E2E8F0")
                 x = pad + c * cw + 0.8
                 y = pad + r * ch + 0.4
                 p.fillRect(int(x), int(y), max(2, int(cw - 1.6)), max(2, int(ch - 0.8)), cor)
@@ -105,13 +105,13 @@ class CardModeloBiblioteca(QFrame):
         topo = QHBoxLayout()
         lbl_nome = QLabel(escala.nome)
         lbl_nome.setWordWrap(True)
-        lbl_nome.setStyleSheet("font-size: 13.5px; font-weight: 800; color: #FFFFFF;")
+        lbl_nome.setStyleSheet(f"font-size: 13.5px; font-weight: 700; color: {PALETA['text_primary']};")
         topo.addWidget(lbl_nome, 1)
 
-        lbl_badge = QLabel(f"{glyph} {pontuacao.selo_conformidade}")
+        lbl_badge = QLabel(f"{glyph} {pontuacao.selo_conformidade.title()}")
         lbl_badge.setStyleSheet(
-            f"background-color: {bg_sem}; color: {cor_sem}; border: 1px solid {cor_sem}; "
-            f"border-radius: 5px; padding: 2px 7px; font-size: 10.5px; font-weight: 800;"
+            f"background-color: {bg_sem}; color: {cor_sem}; "
+            f"border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 700;"
         )
         topo.addWidget(lbl_badge, 0, Qt.AlignmentFlag.AlignTop)
         lay.addLayout(topo)
@@ -148,7 +148,7 @@ class CardModeloBiblioteca(QFrame):
             lk = QLabel(k)
             lk.setStyleSheet(f"color: {PALETA['text_muted']}; font-size: 10px;")
             lv = QLabel(v)
-            lv.setStyleSheet("color: #F1F5F9; font-size: 11.5px; font-weight: 700;")
+            lv.setStyleSheet(f"color: {PALETA['text_primary']}; font-size: 11.5px; font-weight: 700;")
             bl.addWidget(lk)
             bl.addWidget(lv)
             grid_kpi.addWidget(box, idx // 2, idx % 2)
@@ -197,11 +197,11 @@ class TelaBiblioteca(QWidget):
         root.setSpacing(10)
 
         hdr = QHBoxLayout()
-        tit = QLabel("BIBLIOTECA DE MODELOS DE ESCALA (A ATÉ G)")
-        tit.setStyleSheet("font-size: 16px; font-weight: 800; color: #FFFFFF;")
+        tit = QLabel("Biblioteca de Modelos (A até G)")
+        tit.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {PALETA['text_primary']};")
         hdr.addWidget(tit)
         hdr.addStretch(1)
-        lbl_ref = QLabel("Modelos importados do estudo validado de 20 técnicas (05h–21h) • EC 141/2026")
+        lbl_ref = QLabel("20 técnicas (05h–21h) • EC 141/2026")
         lbl_ref.setStyleSheet(f"color: {PALETA['text_secondary']}; font-size: 11.5px;")
         hdr.addWidget(lbl_ref)
         root.addLayout(hdr)
@@ -219,17 +219,17 @@ class TelaBiblioteca(QWidget):
         self._grid_cards.setSpacing(14)
         self._grid_cards.setContentsMargins(8, 8, 8, 8)
         scroll.setWidget(self._cards_widget)
-        self.tabs.addTab(scroll, "📚 Catálogo de Modelos (A–G)")
+        self.tabs.addTab(scroll, "Catálogo (A–G)")
 
         # Aba 2: Comparador Lado a Lado
         self._tab_comp = QWidget()
         self._montar_aba_comparador()
-        self.tabs.addTab(self._tab_comp, "⚖ Comparador Lado a Lado")
+        self.tabs.addTab(self._tab_comp, "Comparador lado a lado")
 
         # Aba 3: Quadro Geral A–G (tabela completa)
         self._tab_quadro = QWidget()
         self._montar_aba_quadro_geral()
-        self.tabs.addTab(self._tab_quadro, "📊 Matriz Completa A–G")
+        self.tabs.addTab(self._tab_quadro, "Matriz completa")
 
         self.recarregar()
 

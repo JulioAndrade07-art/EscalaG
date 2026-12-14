@@ -55,46 +55,45 @@ class JanelaPrincipal(QMainWindow):
         lay_root.setContentsMargins(0, 0, 0, 0)
         lay_root.setSpacing(0)
 
-        # --- Sidebar ---
+        # --- Sidebar limpa ---
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(218)
+        sidebar.setFixedWidth(210)
         lay_sb = QVBoxLayout(sidebar)
-        lay_sb.setContentsMargins(12, 16, 12, 14)
+        lay_sb.setContentsMargins(14, 18, 14, 14)
         lay_sb.setSpacing(8)
 
-        lbl_brand = QLabel(f"🧩 {APP_SHORT_NAME}")
-        lbl_brand.setStyleSheet("font-size: 18px; font-weight: 800; color: #FFFFFF;")
+        lbl_brand = QLabel(APP_SHORT_NAME)
+        lbl_brand.setStyleSheet(f"font-size: 18px; font-weight: 800; color: {PALETA['text_primary']};")
         lay_sb.addWidget(lbl_brand)
 
-        lbl_sub = QLabel("Escalas em Blocos • Offline")
-        lbl_sub.setStyleSheet(f"color: {PALETA['text_muted']}; font-size: 11px; margin-bottom: 10px;")
+        lbl_sub = QLabel("Escalas em Blocos")
+        lbl_sub.setStyleSheet(f"color: {PALETA['text_muted']}; font-size: 11px; margin-bottom: 12px;")
         lay_sb.addWidget(lbl_sub)
 
-        # Seletor de escala ativa de trabalho
-        lbl_esc = QLabel("ESCALA EM EDIÇÃO")
-        lbl_esc.setStyleSheet(f"color: {PALETA['text_secondary']}; font-size: 10px; font-weight: 700;")
+        lbl_esc = QLabel("Escala ativa")
+        lbl_esc.setStyleSheet(f"color: {PALETA['text_secondary']}; font-size: 11px; font-weight: 700;")
         lay_sb.addWidget(lbl_esc)
 
         self.cmb_escala_ativa = QComboBox()
         self.cmb_escala_ativa.currentIndexChanged.connect(self._on_trocar_escala_ativa)
         lay_sb.addWidget(self.cmb_escala_ativa)
 
-        btn_nova_esc = QPushButton("+ Nova Escala em Branco")
+        btn_nova_esc = QPushButton("+ Nova escala")
         btn_nova_esc.clicked.connect(self._criar_nova_escala)
         lay_sb.addWidget(btn_nova_esc)
 
-        lay_sb.addSpacing(12)
-        lbl_nav = QLabel("NAVEGAÇÃO")
-        lbl_nav.setStyleSheet(f"color: {PALETA['text_secondary']}; font-size: 10px; font-weight: 700;")
+        lay_sb.addSpacing(14)
+        lbl_nav = QLabel("Menu")
+        lbl_nav.setStyleSheet(f"color: {PALETA['text_secondary']}; font-size: 11px; font-weight: 700;")
         lay_sb.addWidget(lbl_nav)
 
         self._nav_buttons: list[QPushButton] = []
         nav_itens = [
-            ("🧩  MONTAR", 0),
-            ("📚  BIBLIOTECA (A–G)", 1),
-            ("📊  FLUXO E RELATÓRIOS", 2),
-            ("⚙  CONFIGURAÇÕES", 3),
+            ("Montar escala", 0),
+            ("Biblioteca (A–G)", 1),
+            ("Fluxo e relatórios", 2),
+            ("Configurações", 3),
         ]
         for texto, idx in nav_itens:
             btn = QPushButton(texto)
@@ -106,15 +105,14 @@ class JanelaPrincipal(QMainWindow):
 
         lay_sb.addStretch(1)
 
-        # Indicador de regras e modo offline
         card_rod = QFrame()
         card_rod.setObjectName("CardInner")
         rl = QVBoxLayout(card_rod)
-        rl.setContentsMargins(9, 8, 9, 8)
+        rl.setContentsMargins(10, 8, 10, 8)
         rl.setSpacing(2)
-        self.lbl_regras_sb = QLabel(f"Regras JSON: v{self.regras.versao}")
-        self.lbl_regras_sb.setStyleSheet("font-size: 11px; font-weight: 700; color: #C4B5FD;")
-        lbl_off = QLabel("● 100% Offline • SQLite Local")
+        self.lbl_regras_sb = QLabel(f"Regras v{self.regras.versao}")
+        self.lbl_regras_sb.setStyleSheet(f"font-size: 11px; font-weight: 700; color: {PALETA['accent']};")
+        lbl_off = QLabel("● Modo offline ativo")
         lbl_off.setStyleSheet(f"font-size: 10.5px; color: {PALETA['verde']};")
         rl.addWidget(self.lbl_regras_sb)
         rl.addWidget(lbl_off)

@@ -6,12 +6,14 @@ from datetime import date, timedelta
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSplitter,
@@ -68,66 +70,71 @@ class TelaMontar(QWidget):
         root.setContentsMargins(10, 10, 10, 10)
         root.setSpacing(8)
 
-        # Barra superior de ações do editor
+        # Barra superior limpa e minimalista (apenas ações essenciais + menu 'Mais')
         toolbar = QFrame()
         toolbar.setObjectName("Panel")
         tb = QHBoxLayout(toolbar)
-        tb.setContentsMargins(10, 7, 10, 7)
-        tb.setSpacing(6)
+        tb.setContentsMargins(12, 8, 12, 8)
+        tb.setSpacing(8)
 
         self.lbl_titulo = QLabel("Escala")
-        self.lbl_titulo.setStyleSheet("font-size: 14px; font-weight: 800; color: #FFFFFF;")
+        self.lbl_titulo.setStyleSheet(f"font-size: 14px; font-weight: 700; color: {PALETA['text_primary']};")
         tb.addWidget(self.lbl_titulo)
 
         self.lbl_versao = QLabel("v1")
         self.lbl_versao.setStyleSheet(
-            f"background-color: {PALETA['accent_soft']}; color: #D8CCFF; padding: 2px 8px; "
+            f"background-color: {PALETA['accent_soft']}; color: {PALETA['accent']}; padding: 2px 8px; "
             f"border-radius: 5px; font-size: 11px; font-weight: 700;"
         )
         tb.addWidget(self.lbl_versao)
 
         tb.addSpacing(8)
-
-        tb.addWidget(QLabel("Semana:"))
         self.cmb_semana = QComboBox()
-        self.cmb_semana.setMinimumWidth(165)
+        self.cmb_semana.setMinimumWidth(185)
         self.cmb_semana.currentIndexChanged.connect(self._on_semana_mudou)
         tb.addWidget(self.cmb_semana)
 
-        for btn_ref, lbl_txt, tip in [
-            ("btn_undo", "↶ Desfazer", "Desfazer última alteração (Ctrl+Z)"),
-            ("btn_redo", "↷ Refazer", "Refazer alteração (Ctrl+Y)"),
-            ("btn_dup_sem", "⧉ Duplicar", "Copia a semana atual para a próxima semana da escala."),
-            ("btn_limpar_sem", "🧹 Limpar", "Remove os blocos não bloqueados da semana visível."),
-            ("btn_ciclo", "📅 Ciclo", "Configurar nome, datas, quantidade de semanas e regime."),
-        ]:
-            b = QPushButton(lbl_txt)
-            b.setToolTip(tip)
-            b.setStyleSheet("padding: 5px 8px; font-size: 12px;")
-            setattr(self, btn_ref, b)
-            tb.addWidget(b)
-
+        self.btn_undo = QPushButton("Desfazer")
+        self.btn_undo.setToolTip("Desfazer última alteração (Ctrl+Z)")
         self.btn_undo.clicked.connect(self.desfazer)
-        self.btn_redo.clicked.connect(self.refazer)
-        self.btn_dup_sem.clicked.connect(self.duplicar_semana_atual)
-        self.btn_limpar_sem.clicked.connect(self.limpar_semana_atual)
-        self.btn_ciclo.clicked.connect(self.abrir_config_ciclo)
+        tb.addWidget(self.btn_undo)
 
-        self.chk_modo_livre = QCheckBox("Permitir encaixe c/ alerta")
-        self.chk_modo_livre.setToolTip(
-            "Desmarcado (padrão): bloqueia encaixes irregulares com animação de erro.\n"
-            "Marcado: permite encaixar mantendo sinalização VERMELHA para edição em rascunho."
-        )
-        self.chk_modo_livre.toggled.connect(self._on_modo_livre)
-        tb.addWidget(self.chk_modo_livre)
+        self.btn_redo = QPushButton("Refazer")
+        self.btn_redo.setToolTip("Refazer alteração (Ctrl+Y)")
+        self.btn_redo.clicked.connect(self.refazer)
+        tb.addWidget(self.btn_redo)
 
         tb.addStretch(1)
 
-        self.btn_versoes = QPushButton("🕘 Versões")
-        self.btn_versoes.clicked.connect(self.abrir_historico_versoes)
-        tb.addWidget(self.btn_versoes)
+        # Menu 'Mais ações' mantém a barra limpa sem esconder nenhuma funcionalidade
+        self.btn_mais = QPushButton("Mais ações ▾")
+        menu_mais = QMenu(self)
+        act_dup = QAction("Duplicar semana atual", menu_mais)
+        act_dup.triggered.connect(self.duplicar_semana_atual)
+        menu_mais.addAction(act_dup)
 
-        self.btn_salvar = QPushButton("💾 Salvar Versão")
+        act_limp = QAction("Limpar semana atual", menu_mais)
+        act_limp.triggered.connect(self.limpar_semana_atual)
+        menu_mais.addAction(act_limp)
+
+        act_ciclo = QAction("Configurar ciclo e datas...", menu_mais)
+        act_ciclo.triggered.connect(self.abrir_config_ciclo)
+        menu_mais.addAction(act_ciclo)
+
+        act_ver = QAction("Histórico e comparação de versões...", menu_mais)
+        act_ver.triggered.connect(self.abrir_historico_versoes)
+        menu_mais.addAction(act_ver)
+
+        menu_mais.addSeparator()
+        self.act_modo_livre = QAction("Permitir encaixe com alerta (rascunho)", menu_mais)
+        self.act_modo_livre.setCheckable(True)
+        self.act_modo_livre.toggled.connect(self._on_modo_livre)
+        menu_mais.addAction(self.act_modo_livre)
+
+        self.btn_mais.setMenu(menu_mais)
+        tb.addWidget(self.btn_mais)
+
+        self.btn_salvar = QPushButton("Salvar versão")
         self.btn_salvar.setObjectName("PrimaryButton")
         self.btn_salvar.setToolTip("Salvar alterações no banco SQLite criando nova versão (Ctrl+S).")
         self.btn_salvar.clicked.connect(lambda: self.salvar_escala("edicao_manual", "Salvamento manual no editor"))
