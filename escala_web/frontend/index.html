@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EscalaBlocos — Sistema de Escalas</title>
+  <link rel="stylesheet" href="/static/css/estilo.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior global minimalista -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>EscalaBlocos</span>
+        </div>
+        <nav class="nav-pills" aria-label="Telas principais">
+          <button class="nav-pill active" data-tela="montar">Montar</button>
+          <button class="nav-pill" data-tela="modelos">Escalas prontas</button>
+          <button class="nav-pill" data-tela="fluxo">Fluxo do dia</button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <select id="sel-escala-ativa" class="select-clean" title="Escala em edição"></select>
+        <button id="btn-status-pilula" class="status-pill cinza" title="Clique para ver ocorrências e regras">
+          <span class="dot"></span>
+          <span id="txt-status-pilula">Carregando...</span>
+        </button>
+
+        <div class="menu-wrapper">
+          <button id="btn-menu-opcoes" class="btn-icon" title="Opções, exportação e configurações">⋯</button>
+          <div id="menu-opcoes" class="dropdown-menu hidden">
+            <button data-acao="nova-escala">Nova escala em branco</button>
+            <button data-acao="gerar-rodizio">Gerar rodízio automático...</button>
+            <button data-acao="duplicar-semana">Duplicar semana atual</button>
+            <div class="menu-sep"></div>
+            <button data-acao="exportar-pdf">Exportar PDF (A4 paisagem)</button>
+            <button data-acao="exportar-excel">Exportar Excel (.xlsx)</button>
+            <div class="menu-sep"></div>
+            <button data-acao="config-turnos">Configurar turnos e cores...</button>
+            <button data-acao="config-regras">Regras trabalhistas (JSON)...</button>
+            <button data-acao="historico-versoes">Histórico de versões e backup...</button>
+            <div class="menu-sep"></div>
+            <button data-acao="alternar-tema"><span id="lbl-tema">Alternar para modo escuro</span></button>
+            <button data-acao="alternar-animacoes"><span id="lbl-anim">Reduzir animações: Desligado</span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo: apenas 3 telas principais -->
+    <main class="main-area">
+      <!-- TELA 1: MONTAR -->
+      <section id="tela-montar" class="tela active">
+        <div class="montar-subbar">
+          <div class="subbar-info">
+            <h1 id="montar-nome">Escala</h1>
+            <span id="montar-periodo" class="meta-text"></span>
+            <span id="montar-ciclo" class="chip-meta"></span>
+          </div>
+          <div class="subbar-acoes">
+            <div class="semana-nav">
+              <button id="btn-sem-ant" class="btn-ghost" title="Semana anterior">‹</button>
+              <select id="sel-semana" class="select-clean"></select>
+              <button id="btn-sem-prox" class="btn-ghost" title="Próxima semana">›</button>
+            </div>
+            <button id="btn-undo" class="btn-ghost" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
+            <button id="btn-redo" class="btn-ghost" title="Refazer (Ctrl+Y)" disabled>Refazer</button>
+            <button id="btn-salvar-versao" class="btn-primary" title="Salvar nova versão (Ctrl+S)">Salvar versão</button>
+          </div>
+        </div>
+
+        <div class="grade-container">
+          <div id="grade-wrapper" class="grade-wrapper">
+            <table id="grade-escala" class="grade-table">
+              <thead id="grade-head"></thead>
+              <tbody id="grade-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Faixa fina de cobertura por hora -->
+        <div class="cobertura-strip">
+          <div class="cobertura-header">
+            <span class="cobertura-titulo">Cobertura por hora (05h–21h)</span>
+            <span id="cobertura-resumo" class="meta-text"></span>
+            <button id="btn-config-demanda" class="btn-link">Definir demanda mínima</button>
+          </div>
+          <div id="cobertura-barras" class="cobertura-barras"></div>
+        </div>
+
+        <!-- Bandeja flutuante compacta de blocos -->
+        <div class="bandeja-flutuante" id="bandeja-blocos" aria-label="Bandeja de blocos"></div>
+      </section>
+
+      <!-- TELA 2: ESCALAS PRONTAS (A até G) -->
+      <section id="tela-modelos" class="tela hidden">
+        <div class="modelos-header">
+          <div>
+            <h1>Escalas prontas (A até G)</h1>
+            <p class="meta-text">Modelos validados para 20 técnicas (05h–21h). Passe o mouse para ver a dinâmica ou clique para abrir e comparar.</p>
+          </div>
+          <button id="btn-abrir-comparador" class="btn-outline">Comparar dois modelos</button>
+        </div>
+        <div id="galeria-modelos" class="galeria-grid"></div>
+      </section>
+
+      <!-- TELA 3: FLUXO DO DIA -->
+      <section id="tela-fluxo" class="tela hidden">
+        <div class="fluxo-header">
+          <div class="tabs-simples">
+            <button class="tab-btn active" data-fluxo-tab="dia">Fluxo do dia</button>
+            <button class="tab-btn" data-fluxo-tab="rodizio">RODÍZIO</button>
+          </div>
+          <div id="fluxo-controles-dia" class="fluxo-controles">
+            <select id="sel-fluxo-dia" class="select-clean"></select>
+            <button id="btn-fluxo-play" class="btn-primary">▶ Reproduzir</button>
+            <button id="btn-fluxo-reiniciar" class="btn-ghost">Reiniciar</button>
+            <select id="sel-fluxo-vel" class="select-clean">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+            <div class="contador-agora">
+              Técnicas trabalhando agora: <strong id="fluxo-agora-num">0</strong>
+            </div>
+          </div>
+          <div id="fluxo-controles-rodizio" class="fluxo-controles hidden">
+            <button id="btn-rod-ant" class="btn-ghost">‹ Semana</button>
+            <button id="btn-rod-play" class="btn-primary">▶ Reproduzir</button>
+            <button id="btn-rod-prox" class="btn-ghost">Semana ›</button>
+            <select id="sel-rod-tecnica" class="select-clean">
+              <option value="">Todas as técnicas</option>
+            </select>
+            <span id="lbl-rod-semana" class="chip-meta">Semana 1</span>
+          </div>
+        </div>
+
+        <!-- Aba 1: Linha do tempo 05h–21h -->
+        <div id="aba-fluxo-dia" class="fluxo-conteudo">
+          <div class="timeline-slider-row">
+            <span id="fluxo-hora-atual" class="hora-badge">05:00</span>
+            <input id="slider-fluxo-hora" type="range" min="300" max="1260" step="15" value="300" />
+            <span class="meta-text">05h00 — 21h00</span>
+          </div>
+          <div id="timeline-container" class="timeline-container"></div>
+        </div>
+
+        <!-- Aba 2: Rodízio de folgas -->
+        <div id="aba-fluxo-rodizio" class="fluxo-conteudo hidden">
+          <div id="rodizio-container" class="rodizio-container"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Balão de feedback / rejeição -->
+  <div id="toast-feedback" class="toast-feedback hidden" role="status"></div>
+
+  <!-- Painel lateral contextual (técnica selecionada OU ocorrências da pílula) -->
+  <aside id="drawer-contextual" class="drawer hidden">
+    <div class="drawer-header">
+      <h2 id="drawer-titulo">Detalhes</h2>
+      <button id="btn-fechar-drawer" class="btn-ghost">✕</button>
+    </div>
+    <div id="drawer-corpo" class="drawer-corpo"></div>
+  </aside>
+
+  <!-- Modal genérico para edição de bloco, demanda, comparação, modelo ampliado, configurações -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-titulo">Título</h2>
+        <button id="btn-fechar-modal" class="btn-ghost">✕</button>
+      </div>
+      <div id="modal-corpo" class="modal-corpo"></div>
+      <div id="modal-rodape" class="modal-rodape"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/cores.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/animacoes.js"></script>
+  <script src="/static/js/tela_montar.js"></script>
+  <script src="/static/js/tela_modelos.js"></script>
+  <script src="/static/js/tela_fluxo.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
