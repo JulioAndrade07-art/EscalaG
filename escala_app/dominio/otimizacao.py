@@ -36,6 +36,16 @@ PARES_FOLGA_CANONICOS: list[tuple[int, int]] = [
     (6, 0),  # Dom + Seg (folga Seg na semana e Dom da mesma semana civil)
 ]
 
+# Quando domingo é folga obrigatória para todos, a 2ª folga rotaciona entre Sábado e Segunda
+PARES_FOLGA_DOMINGO_OBRIGATORIO: list[tuple[int, int]] = [
+    (5, 6),  # Sáb + Dom
+    (4, 6),  # Sex + Dom
+    (3, 6),  # Qui + Dom
+    (2, 6),  # Qua + Dom
+    (1, 6),  # Ter + Dom
+    (0, 6),  # Seg + Dom
+]
+
 
 @dataclass
 class ParametrosGeracao:
@@ -332,9 +342,10 @@ def gerar_escala_automatica(
         por_turno.setdefault(t.id, []).append(p)
 
     ondas = params.ondas_intervalo or (240, 300, 360)
+    domingo_obrig = bool(regras.obter_valor("DESCANSO_DOMINGO_OBRIGATORIO", False, data_ref=params.data_inicio, regime=params.regime))
 
     if params.regime == "12x36":
-        # Divide cada turno em Grupo X (dias pares) e Grupo Y (dias ímpares)
+        # Divide cada turno em Grupo X (dias pares) e Grupo Y (dias ímpares), respeitando domingo obrigatório se ativo
         for tid, grupo in por_turno.items():
             turno = next(t for t in escala.turnos if t.id == tid)
             for idx, p in enumerate(grupo):
@@ -343,7 +354,9 @@ def gerar_escala_automatica(
                 offset_iv = ondas[p.onda_intervalo]
                 for d_off in range(params.num_semanas * 7):
                     dia = params.data_inicio + timedelta(days=d_off)
-                    if d_off % 2 == paridade:
+                    if domingo_obrig and dia.weekday() == 6:
+                        escala.atribuicoes.append(criar_atribuicao_folga(p.id, dia))
+                    elif d_off % 2 == paridade:
                         escala.atribuicoes.append(
                             criar_atribuicao_de_turno(p.id, dia, turno, onda_offset_min=offset_iv)
                         )
@@ -351,6 +364,7 @@ def gerar_escala_automatica(
                         escala.atribuicoes.append(criar_atribuicao_folga(p.id, dia))
     else:
         # Escala 5x2 (ou com folgas configuráveis) com balanceamento de fases por dia da semana
+        pares_uso = PARES_FOLGA_DOMINGO_OBRIGATORIO if domingo_obrig else PARES_FOLGA_CANONICOS
         contagem_folgas_dia = [0] * 7
         fases_iniciais: dict[str, int] = {}
 
@@ -361,23 +375,22 @@ def gerar_escala_automatica(
                 rest = params.restricoes_individuais.get(p.id, {})
                 folga_fixa = rest.get("dia_folga_obrigatorio")  # 0..6
 
-                # Escolhe a fase inicial (0..6) que mais equilibra folgas dentro do turno e no total
-                candidatas = list(range(len(PARES_FOLGA_CANONICOS)))
+                candidatas = list(range(len(pares_uso)))
                 if folga_fixa is not None:
-                    filtradas = [c for c in candidatas if folga_fixa in PARES_FOLGA_CANONICOS[c]]
+                    filtradas = [c for c in candidatas if folga_fixa in pares_uso[c]]
                     if filtradas:
                         candidatas = filtradas
 
                 melhor_fase = min(
                     candidatas,
                     key=lambda c: (
-                        contagem_turno_dia[PARES_FOLGA_CANONICOS[c][0]] + contagem_turno_dia[PARES_FOLGA_CANONICOS[c][1]],
-                        contagem_folgas_dia[PARES_FOLGA_CANONICOS[c][0]] + contagem_folgas_dia[PARES_FOLGA_CANONICOS[c][1]],
+                        contagem_turno_dia[pares_uso[c][0]] + contagem_turno_dia[pares_uso[c][1]],
+                        contagem_folgas_dia[pares_uso[c][0]] + contagem_folgas_dia[pares_uso[c][1]],
                         c,
                     ),
                 )
                 fases_iniciais[p.id] = melhor_fase
-                d1, d2 = PARES_FOLGA_CANONICOS[melhor_fase]
+                d1, d2 = pares_uso[melhor_fase]
                 contagem_turno_dia[d1] += 1
                 contagem_turno_dia[d2] += 1
                 contagem_folgas_dia[d1] += 1
@@ -395,14 +408,13 @@ def gerar_escala_automatica(
             for sem in range(params.num_semanas):
                 if params.frequencia_rodizio_semanas > 0:
                     passos = sem // params.frequencia_rodizio_semanas
-                    fase = (fase0 + passos) % len(PARES_FOLGA_CANONICOS)
+                    fase = (fase0 + passos) % len(pares_uso)
                 else:
                     fase = fase0
 
-                folgas_wd = set(PARES_FOLGA_CANONICOS[fase])
-                # Se solicitou mais de 2 folgas por semana, adiciona dia adicional consecutivo
+                folgas_wd = set(pares_uso[fase])
                 if params.folgas_por_semana > 2:
-                    extra = (PARES_FOLGA_CANONICOS[fase][0] - 1) % 7
+                    extra = (pares_uso[fase][0] - 1) % 6 if domingo_obrig else (pares_uso[fase][0] - 1) % 7
                     folgas_wd.add(extra)
 
                 for dia_idx in range(7):

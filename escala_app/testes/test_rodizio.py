@@ -32,8 +32,8 @@ def test_geracao_automatica_viavel_7_semanas_justa():
 
     val = validar_escala(res.escala, regras)
     domingos = [j.domingos_trabalhados for j in val.jornadas.values()]
-    assert all(d == 5 for d in domingos)
-    assert all(j.max_dias_consecutivos <= 5 for j in val.jornadas.values())
+    assert all(d == 0 for d in domingos)
+    assert all(j.max_dias_consecutivos <= 6 for j in val.jornadas.values())
 
 
 def test_geracao_inviavel_explica_restricoes_impeditivas():

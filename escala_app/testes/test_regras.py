@@ -58,7 +58,7 @@ def test_12x36_sem_cct_fica_amarelo_condicional():
     atrs = []
     for i in range(14):
         d = d0 + timedelta(days=i)
-        if i % 2 == 0:
+        if i % 2 == 0 and d.weekday() != 6:
             atrs.append(Atribuicao(f"a{i}", "p1", d, TipoBloco.TURNO, rotulo="05-17", hora_inicio_min=300, duracao_presenca_min=720, intervalos=[IntervaloBloco(240, 60, True, True)]))
         else:
             atrs.append(Atribuicao(f"a{i}", "p1", d, TipoBloco.FOLGA, rotulo="F"))

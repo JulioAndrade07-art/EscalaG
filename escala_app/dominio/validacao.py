@@ -341,7 +341,36 @@ def validar_escala(escala: Escala, regras: ConjuntoRegras) -> ResultadoValidacao
                 _registrar_alerta(res, al, [(p.id, d)])
                 estados_prof.append(Semaforo.VERMELHO)
 
-            # 2c. Trabalho em feriado (alerta operacional informativo — não torna escala 5x2 regular em irregular)
+            # 2c. Domingo como folga obrigatória (quando configurado)
+            if d.weekday() == 6:
+                dom_obrig = bool(
+                    regras.obter_valor(
+                        "DESCANSO_DOMINGO_OBRIGATORIO",
+                        False,
+                        data_ref=d,
+                        categoria=p.categoria,
+                        regime=regime,
+                    )
+                )
+                if dom_obrig:
+                    al = AlertaValidacao(
+                        nivel=Semaforo.VERMELHO,
+                        regra_id="DESCANSO_DOMINGO_OBRIGATORIO",
+                        titulo="Domingo é folga obrigatória",
+                        mensagem=(
+                            f"{p.codigo} em {d.strftime('%d/%m/%Y')}: domingo é folga obrigatória para todos os funcionários."
+                        ),
+                        classificacao=ClassificacaoRegra.INTERNA.value,
+                        referencia_normativa="Política interna obrigatória (DESCANSO_DOMINGO_OBRIGATORIO)",
+                        profissional_id=p.id,
+                        profissional_codigo=p.codigo,
+                        data=d,
+                        alternativa="Alocar Folga (F) no domingo e distribuir os 5 dias de trabalho entre segunda e sábado.",
+                    )
+                    _registrar_alerta(res, al, [(p.id, d)])
+                    estados_prof.append(Semaforo.VERMELHO)
+
+            # 2d. Trabalho em feriado (alerta operacional informativo — não torna escala 5x2 regular em irregular)
             feriado = regras.eh_feriado(d)
             if feriado is not None:
                 al = AlertaValidacao(

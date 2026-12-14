@@ -192,15 +192,18 @@ def _construir_escala_5x2_de_tabela(
     for i, p in enumerate(profs):
         turno = turnos_por_indice[i]
         par0 = folgas_sem1[i]
-        fase0 = PARES_FOLGA_CANONICOS.index(par0)
+        # Domingo (6) é folga obrigatória para todos os funcionários; o outro dia útil (0..5) rotaciona
+        outro0 = par0[0] if par0[0] != 6 else par0[1]
+        if outro0 == 6:
+            outro0 = 5
         offset_iv = ONDAS_3_PADRAO[p.onda_intervalo]
 
         for sem in range(num_semanas):
             if passo_rodizio_semanas > 0:
-                fase = (fase0 + (sem // passo_rodizio_semanas)) % len(PARES_FOLGA_CANONICOS)
+                outro_dia = (outro0 - (sem // passo_rodizio_semanas)) % 6
             else:
-                fase = fase0
-            folgas_wd = set(PARES_FOLGA_CANONICOS[fase])
+                outro_dia = outro0
+            folgas_wd = {6, outro_dia}
 
             for wd in range(7):
                 dia = DATA_INICIO_REFERENCIA + timedelta(days=sem * 7 + wd)
@@ -339,8 +342,11 @@ def construir_modelos_biblioteca() -> list[Escala]:
         offset_iv = ondas_d5[sub_idx]
         p.onda_intervalo = sub_idx % 3
         p.turno_preferencial_id = turno_p.id
-        for d_off in range(14):  # ciclo de 2 semanas
+        for d_off in range(14):  # ciclo de 2 semanas (domingo = folga obrigatória)
             dia = DATA_INICIO_REFERENCIA + timedelta(days=d_off)
+            if dia.weekday() == 6:
+                atrib_d.append(criar_atribuicao_folga(p.id, dia, TipoBloco.FOLGA, OrigemAtribuicao.MODELO))
+                continue
             trabalha = (d_off % 2 == 0) if eh_grupo_x else (d_off % 2 == 1)
             if trabalha:
                 atrib_d.append(criar_atribuicao_de_turno(p.id, dia, turno_p, onda_offset_min=offset_iv, origem=OrigemAtribuicao.MODELO))
@@ -440,7 +446,7 @@ def exportar_modelos_seed_json(diretorio: Path | None = None) -> list[Path]:
 
 
 def inicializar_banco_com_modelos(repositorio) -> list[Escala]:
-    """Popula profissionais, turnos padrão e modelos A–G no SQLite na primeira execução (idempotente)."""
+    """Popula profissionais, turnos padrão e modelos A–G no SQLite e garante domingo como folga obrigatória."""
     if not repositorio.listar_turnos():
         for t in turnos_padrao_sistema():
             repositorio.salvar_turno(t)
@@ -449,17 +455,39 @@ def inicializar_banco_com_modelos(repositorio) -> list[Escala]:
         for p in criar_20_tecnicas():
             repositorio.salvar_profissional(p)
 
-    existentes = {e.id for e in repositorio.listar_escalas(apenas_modelos=True)}
+    existentes = {e.id: e for e in repositorio.listar_escalas(apenas_modelos=True)}
     modelos = construir_modelos_biblioteca()
     for m in modelos:
-        if m.id not in existentes:
-            repositorio.salvar_escala(m, tipo_alteracao="importacao_biblioteca", descricao_versao=f"Importação fiel {m.nome}")
+        ex = existentes.get(m.id)
+        tem_domingo_trab = ex is not None and any(
+            a.data.weekday() == 6 and a.tipo_bloco == TipoBloco.TURNO for a in ex.atribuicoes
+        )
+        if ex is None or tem_domingo_trab:
+            repositorio.salvar_escala(
+                m,
+                tipo_alteracao="importacao_biblioteca",
+                descricao_versao=f"Atualização {m.nome} (domingo folga obrigatória)",
+                criar_versao=(ex is None),
+            )
 
     # Se não houver nenhuma escala de trabalho do usuário ainda, cria cópia editável inicial baseada no Modelo G
-    if not repositorio.listar_escalas(apenas_modelos=False):
+    ativas = repositorio.listar_escalas(apenas_modelos=False)
+    if not ativas:
         modelo_g = next(m for m in modelos if m.id == "modelo_G")
         inicial = modelo_g.clonar(novo_nome="Escala Ativa — Base Modelo G (Editável)")
         inicial.eh_modelo_biblioteca = False
         repositorio.salvar_escala(inicial, tipo_alteracao="criacao_inicial", descricao_versao="Versão 1: escala inicial baseada no Modelo G")
+    else:
+        # Atualiza escalas ativas que ainda tenham turnos no domingo (exceto se já foram editadas manualmente depois)
+        for esc in ativas:
+            if esc.modelo_origem_id == "modelo_G" and esc.versao_atual == 1 and any(
+                a.data.weekday() == 6 and a.tipo_bloco == TipoBloco.TURNO for a in esc.atribuicoes
+            ):
+                modelo_g = next(m for m in modelos if m.id == "modelo_G")
+                nova = modelo_g.clonar(novo_nome=esc.nome)
+                nova.id = esc.id
+                nova.eh_modelo_biblioteca = False
+                nova.modelo_origem_id = "modelo_G"
+                repositorio.salvar_escala(nova, tipo_alteracao="ajuste_domingo_folga", descricao_versao="Domingo definido como folga obrigatória", criar_versao=False)
 
     return repositorio.listar_escalas(apenas_modelos=True)

@@ -91,6 +91,24 @@
       "status": "pendente_validacao",
       "observacoes": "Confirmar com sindicato/jurídico se há cota mínima obrigatória de domingos de folga na categoria.",
       "ultima_atualizacao": "2026-12-11"
+    },
+    {
+      "id": "DESCANSO_DOMINGO_OBRIGATORIO",
+      "nome": "Domingo como folga obrigatória para todos os funcionários",
+      "descricao": "Todos os funcionários devem folgar obrigatoriamente aos domingos (clínica fechada aos domingos).",
+      "valor": true,
+      "unidade": "booleano",
+      "categoria_aplicavel": "todas",
+      "regime_aplicavel": "geral",
+      "vigencia_inicio": "2020-01-01",
+      "vigencia_fim": null,
+      "fonte": "Política interna obrigatória do serviço",
+      "referencia_normativa": "Parâmetro operacional obrigatório definido pela gestão",
+      "classificacao": "regra_interna",
+      "prioridade": 1,
+      "status": "ativa",
+      "observacoes": "Nenhum turno pode ser alocado no domingo enquanto esta regra estiver ativa.",
+      "ultima_atualizacao": "2026-12-14"
     }
   ]
 }
