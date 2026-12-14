@@ -447,6 +447,20 @@ def validar_escala(escala: Escala, regras: ConjuntoRegras) -> ResultadoValidacao
                 )
                 _registrar_alerta(res, al, celulas_sem_todas)
                 estados_prof.append(Semaforo.VERMELHO)
+            elif dsr.incompleta and sem.dias_trabalhados > 0:
+                al = AlertaValidacao(
+                    nivel=Semaforo.CINZA,
+                    regra_id="DESCANSO_SEMANAL_INCOMPLETO",
+                    titulo="Semana em montagem (folgas pendentes)",
+                    mensagem=f"{p.codigo} (Semana {sem.semana_indice}): {dsr.observacao}",
+                    referencia_normativa="EC 141/2026 art. 7º, XV",
+                    profissional_id=p.id,
+                    profissional_codigo=p.codigo,
+                    data=sem.data_inicio,
+                    alternativa="Preencha os dias de folga para completar a avaliação semanal.",
+                )
+                _registrar_alerta(res, al)
+                estados_prof.append(Semaforo.CINZA)
 
         # 5. Dias consecutivos trabalhados
         if not eh_12x36:

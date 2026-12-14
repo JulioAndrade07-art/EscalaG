@@ -34,6 +34,7 @@ class AvaliacaoDescansoSemanal:
     horas_maior_descanso_continuo: float
     conforme: bool
     observacao: str = ""
+    incompleta: bool = False
 
 
 def calcular_descansos_entre_turnos(
@@ -187,6 +188,7 @@ def avaliar_descanso_semanal(
             1 for d in sem_datas
             if d in mapa and mapa[d].tipo_bloco.eh_ausencia
         )
+        dias_vazios = sum(1 for d in sem_datas if d not in mapa)
 
         # Maior bloco contínuo de descanso tocando a semana
         gaps_sem = [
@@ -196,6 +198,7 @@ def avaliar_descanso_semanal(
         ]
         maior_gap = max(gaps_sem) if gaps_sem else (24.0 * folgas)
 
+        incompleta = False
         # Se semana completa (7 dias) e profissional não esteve de férias/afastamento a semana toda
         if eh_12x36:
             conforme = True
@@ -213,9 +216,19 @@ def avaliar_descanso_semanal(
                 if not it.conforme and it.dias_folga_no_meio > 0
                 and (d_ini <= it.data_turno_anterior <= d_fim or d_ini <= it.data_turno_seguinte <= d_fim)
             ]
-            if folgas < min_folgas:
+            if (folgas + dias_vazios) < min_folgas:
                 conforme = False
-                obs = f"Apenas {folgas} folga(s) na semana; mínimo vigente de {min_folgas} repousos."
+                obs = (
+                    f"Apenas {folgas} folga(s) na semana (e {dias_vazios} célula(s) vazia(s)); "
+                    f"mínimo vigente exige {min_folgas} repousos semanais."
+                )
+            elif folgas < min_folgas and dias_vazios > 0:
+                conforme = True
+                incompleta = True
+                obs = (
+                    f"Semana em montagem ({folgas}/{min_folgas} folgas definidas, {dias_vazios} dia(s) sem bloco); "
+                    f"preencha as folgas restantes para fechar a validação."
+                )
             elif falhas_gap:
                 conforme = False
                 obs = falhas_gap[0].motivo
@@ -233,6 +246,7 @@ def avaliar_descanso_semanal(
                 horas_maior_descanso_continuo=maior_gap,
                 conforme=conforme,
                 observacao=obs,
+                incompleta=incompleta,
             )
         )
 

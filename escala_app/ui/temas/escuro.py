@@ -206,6 +206,11 @@ QTableWidget, QTreeWidget, QListWidget {{
     selection-color: #FFFFFF;
 }}
 
+QHeaderView {{
+    background-color: {PALETA['bg_surface']};
+    border: none;
+}}
+
 QHeaderView::section {{
     background-color: {PALETA['bg_card']};
     color: {PALETA['text_secondary']};
@@ -217,9 +222,49 @@ QHeaderView::section {{
     font-size: 12px;
 }}
 
+QTableCornerButton::section {{
+    background-color: {PALETA['bg_card']};
+    border: none;
+    border-right: 1px solid {PALETA['border']};
+    border-bottom: 1px solid {PALETA['border']};
+}}
+
+QTabBar QToolButton {{
+    background-color: {PALETA['bg_card']};
+    color: {PALETA['text_primary']};
+    border: 1px solid {PALETA['border_strong']};
+    border-radius: 4px;
+}}
+
+QTabBar QToolButton:hover {{
+    background-color: {PALETA['accent_soft']};
+}}
+
 QScrollArea {{
     background-color: transparent;
     border: none;
+}}
+
+QScrollArea > QWidget > QWidget {{
+    background-color: transparent;
+}}
+
+QCheckBox {{
+    color: {PALETA['text_primary']};
+    spacing: 6px;
+}}
+
+QCheckBox::indicator {{
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1px solid {PALETA['border_strong']};
+    background-color: {PALETA['bg_input']};
+}}
+
+QCheckBox::indicator:checked {{
+    background-color: {PALETA['accent']};
+    border-color: {PALETA['accent_hover']};
 }}
 
 QScrollBar:vertical {{
