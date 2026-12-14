@@ -100,7 +100,7 @@ def iniciar_aplicacao(abrir_navegador: bool = True, porta: int = PORTA_PADRAO) -
 
         threading.Thread(target=_abrir_quando_pronto, daemon=True).start()
 
-    uvicorn.run(app, host=HOST, port=porta_uso, log_level="warning")
+    uvicorn.run(app, host=HOST, port=porta_uso, log_level="warning", log_config=None)
 
 
 if __name__ == "__main__":
